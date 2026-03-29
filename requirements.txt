@@ -1,0 +1,12 @@
+fastapi
+uvicorn
+langchain
+langchain-community
+chromadb
+sentence-transformers
+rank-bm25
+streamlit
+requests
+pypdf
+ragas
+datasets

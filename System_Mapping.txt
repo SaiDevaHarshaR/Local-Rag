@@ -1,0 +1,31 @@
+User → Browser (UI)
+        ↓
+   EC2 / ECS (FastAPI + Streamlit)
+        ↓
+   Ollama (Local LLM inside container)
+        ↓
+   ChromaDB (local storage)
+        ↓
+   Redis (caching)
+
+Step-by-step (EC2 Deployment)
+
+1. Launch EC2
+Ubuntu
+t2.medium (LLM needs RAM)
+
+2. SSH into instance
+ssh ubuntu@your-ip
+
+3. Install Docker
+sudo apt update
+sudo apt install docker.io -y
+sudo systemctl start docker
+
+4. Clone your repo
+git clone <your-repo>
+cd local-rag 
+
+5. Run
+docker build -t rag-app .
+docker run -p 8000:8000 rag-app

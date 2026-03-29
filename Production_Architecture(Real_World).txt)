@@ -1,0 +1,96 @@
+User → ALB (Load Balancer)
+        ↓
+   ECS Fargate (FastAPI + Streamlit Containers)
+        ↓
+   Ollama (inside container)
+        ↓
+   ChromaDB (vector DB)
+        ↓
+   Elasticache Redis (caching)
+
+CI/CD:
+GitHub → ECR → ECS Deploy
+
+
+🧩 STEP 1 — ECR (Docker Image Registry)
+
+Think of Amazon ECR like DockerHub but private.
+
+
+🔹 Create repo
+aws ecr create-repository --repository-name rag-app
+
+
+🔹 Login to ECR
+| aws ecr get-login-password --region ap-south-1 \
+| docker login --username AWS --password-stdin <account-id>.dkr.ecr.ap-south-1.amazonaws.com
+
+
+🔹 Tag + Push image
+docker build -t rag-app .
+docker tag rag-app:latest <ECR-URL>/rag-app:latest
+docker push <ECR-URL>/rag-app:latest
+
+🧠 What’s happening?
+Your app becomes a deployable artifact
+ECS will pull from here
+🧩 STEP 2 — ECS (FARGATE)
+
+Use Amazon ECS with AWS Fargate
+
+👉 No servers. AWS runs containers.
+
+🔹 Create Cluster
+Type: Fargate
+Name: rag-cluster
+🔹 Task Definition
+
+This is your container config
+
+Key settings:
+
+Image → your ECR image
+CPU → 1 vCPU
+Memory → 2GB (minimum for LLM)
+Port → 8000
+🔹 Service
+Launch type: Fargate
+Desired count: 1
+Attach Load Balancer (next step)
+🧩 STEP 3 — ALB (LOAD BALANCER)
+
+Use Application Load Balancer
+
+🔹 Why?
+Public access
+Routing traffic
+Health checks
+🔹 Setup
+Listener → HTTP :80
+Target group → ECS service
+Health check → /docs (FastAPI endpoint)
+
+👉 Now your app is accessible via:
+
+http://your-alb-url
+🧩 STEP 4 — REDIS (ELASTICACHE)
+
+Use Amazon ElastiCache
+
+🔹 Setup
+Engine: Redis
+Node type: cache.t2.micro (free-tier friendly)
+Disable cluster mode (simpler)
+🔹 Connect in code
+
+Replace:
+
+redis.Redis(host="localhost", port=6379)
+
+With:
+
+redis.Redis(host="your-elasticache-endpoint", port=6379)
+🧠 Why?
+Faster responses
+Avoid recomputation
+Scales with traffic
